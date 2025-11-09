@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Questions</title>
+    <style>
+        :root {
+            --bg-primary: #f4f4f4;
+            --bg-secondary: white;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --card-bg: white;
+            --option-bg: linear-gradient(135deg, #e7e7e7, #d0d0d0);
+            --option-hover: linear-gradient(135deg, #d0d0d0, #b8b8b8);
+            --primary-color: #0056d2;
+            --primary-gradient: linear-gradient(135deg, #0056d2, #4da6ff);
+            --success-color: #28a745;
+            --success-gradient: linear-gradient(135deg, #28a745, #20c997);
+            --error-color: #dc3545;
+            --error-gradient: linear-gradient(135deg, #dc3545, #c82333);
+            --warning-color: #ffc107;
+            --warning-gradient: linear-gradient(135deg, #ffc107, #ffda44);
+            --explanation-gradient: linear-gradient(135deg, #6a11cb, #2575fc);
+            --shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+            --border-radius: 8px;
+            --transition: all 0.3s ease;
+            --header-gradient: linear-gradient(135deg, #001aff, #00ffff);
+            --divider-color: rgba(0, 0, 0, 0.05);
+        }
+        body.dark-mode {
+            --bg-primary: #000000;
+            --bg-secondary: #1a1a1a;
+            --text-primary: #f4f4f4;
+            --text-secondary: #bbb;
+            --card-bg: #1a1a1a;
+            --option-bg: linear-gradient(135deg, #3a3a3a, #4a4a4a);
+            --option-hover: linear-gradient(135deg, #4a4a4a, #5a5a5a);
+            --shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+            --header-gradient: linear-gradient(135deg, #00ff00, #00ffff);
+            --explanation-gradient: linear-gradient(135deg, #6a11cb, #2575fc);
+            --divider-color: rgba(255, 255, 255, 0.05);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #e0e0e0 100%);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            transition: var(--transition);
+        }
+        body.dark-mode {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #111 100%);
+        }
+        .main-container {
+            display: flex;
+            gap: 32px;
+            max-width: 800px;
+            margin: 0 auto;
+            height: calc(100vh - 40px);
+        }
+        .quiz-area {
+            flex: 2;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            overflow-y: auto;
+            position: relative;
+        }
+        .dashboard {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            overflow-y: auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 32px;
+            background: var(--header-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 {
+            margin-bottom: 32px;
+            font-size: 24px;
+            background: var(--header-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #progress {
+            text-align: center;
+            font-size: 16px;
+            margin-bottom: 24px;
+            color: var(--text-secondary);
+        }
+        #progress-bar-container {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 8px;
+            margin-bottom: 28px;
+            overflow: hidden;
+        }
+        body.dark-mode #progress-bar-container {
+            background: #3a3a3a;
+        }
+        #progress-bar {
+            background: var(--primary-gradient);
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+        #question {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 28px;
+            line-height: 1.5;
+            background: linear-gradient(135deg, var(--bg-secondary), #f8f9fa);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        body.dark-mode #question {
+            background: linear-gradient(135deg, #2a2a2a, #3a3a3a);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .option {
+            background: var(--option-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 16px;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        .option::before {
+            content: attr(data-label);
+            font-weight: bold;
+            margin-right: 10px;
+            color: var(--primary-color);
+        }
+        .option:hover {
+            background: var(--option-hover);
+            transform: translateX(8px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .option.selected {
+            background: var(--primary-gradient);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        .option.correct {
+            background: var(--success-gradient) !important;
+            color: white;
+            border-color: var(--success-color);
+            animation: pulse 1s infinite;
+        }
+        .option.wrong {
+            background: var(--error-gradient) !important;
+            color: white;
+            border-color: var(--error-color);
+            animation: shake 0.5s;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .explanation {
+            margin-top: 24px;
+            padding: 16px;
+            background: var(--explanation-gradient);
+            border-left: 5px solid var(--primary-color);
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            font-style: italic;
+            animation: fadeInUp 0.5s ease;
+            font-size: 15px;
+            color: white;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #next-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            display: block;
+            margin: 0 auto;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(0,86,210,0.3);
+        }
+        #next-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,86,210,0.4);
+        }
+        #next-btn:disabled {
+            background: linear-gradient(135deg, #ccc, #aaa);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        #shuffle-btn {
+            background: var(--warning-gradient);
+            color: #333;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 24px;
+            transition: var(--transition);
+        }
+        #shuffle-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255,193,7,0.4);
+        }
+        .final-score {
+            text-align: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--success-color);
+            margin: 32px 0;
+            animation: bounce 1s;
+        }
+        @keyframes bounce {
+            0%, 20%, 60%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            80% { transform: translateY(-10px); }
+        }
+        .level-badge {
+            text-align: center;
+            font-size: 24px;
+            margin: 24px 0;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            background: var(--success-gradient);
+            color: white;
+            font-weight: bold;
+        }
+        #summary {
+            margin-top: 32px;
+            display: none;
+        }
+        #summary table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        #summary th, #summary td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        body.dark-mode #summary th, body.dark-mode #summary td {
+            border-bottom-color: #444;
+        }
+        #summary th {
+            background: var(--primary-gradient);
+            color: white;
+        }
+        #summary tr:hover {
+            background: #f8f9fa;
+        }
+        body.dark-mode #summary tr:hover {
+            background: #2a2a2a;
+        }
+        #summary tr.correct {
+            background: #d4edda;
+        }
+        body.dark-mode #summary tr.correct {
+            background: #155724;
+        }
+        #summary tr.wrong {
+            background: #f8d7da;
+        }
+        body.dark-mode #summary tr.wrong {
+            background: #721c24;
+        }
+        #restart-btn {
+            background: var(--success-gradient);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            display: block;
+            margin: 32px auto 0;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(40,167,69,0.3);
+        }
+        #restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40,167,69,0.4);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-secondary), #f8f9fa);
+            padding: 24px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+            transition: var(--transition);
+        }
+        body.dark-mode .stat-card {
+            background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+        .stat-label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            display: block;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .sop-ref {
+            margin-top: 24px;
+            padding: 16px;
+            background: var(--warning-gradient);
+            border-radius: var(--border-radius);
+            text-align: center;
+            font-weight: 500;
+            color: #333;
+        }
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 999;
+        }
+        #timer {
+            text-align: center;
+            font-size: 18px;
+            color: var(--warning-color);
+            margin-bottom: 16px;
+            font-weight: bold;
+        }
+        #hint-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 16px;
+            transition: var(--transition);
+            display: block;
+            margin: 0 auto 20px;
+        }
+        #hint-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,86,210,0.3);
+        }
+        #hint-btn:disabled {
+            background: linear-gradient(135deg, #ccc, #aaa);
+            cursor: not-allowed;
+        }
+        #hint {
+            margin-top: 12px;
+            padding: 12px;
+            background: var(--warning-gradient);
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            color: #333;
+            display: none;
+            animation: fadeInUp 0.5s ease;
+        }
+        #encouragement {
+            text-align: center;
+            font-size: 16px;
+            color: var(--success-color);
+            margin-top: 16px;
+            animation: fadeInUp 0.5s ease;
+        }
+        #review-btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            display: none;
+            margin: 16px auto 0;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(0,86,210,0.3);
+        }
+        #review-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,86,210,0.4);
+        }
+        .mode-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .mode-toggle input {
+            display: none;
+        }
+        .mode-toggle label {
+            display: block;
+            width: 90px;
+            height: 44px;
+            background: linear-gradient(135deg, #ffd54f, #ff8f00);
+            border-radius: 50px;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 165, 0, 0.6);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        body.dark-mode .mode-toggle label {
+            background: linear-gradient(135deg, #0d47a1, #1976d2);
+            box-shadow: 0 0 20px rgba(0, 0, 255, 0.6);
+        }
+        .mode-toggle label::before {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 36px;
+            height: 36px;
+            background: radial-gradient(circle, #fff, #ddd);
+            border-radius: 50%;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+        }
+        body.dark-mode .mode-toggle label::before {
+            background: radial-gradient(circle, #000, #222);
+            box-shadow: 0 0 15px rgba(0, 0, 255, 0.8);
+        }
+        .mode-toggle input:checked + label::before {
+            transform: translateX(46px);
+        }
+        .sop-note {
+            text-align: center;
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+        .divider {
+            height: 1px;
+            background: var(--divider-color);
+            margin: 20px 0;
+        }
+        @media (max-width: 768px) {
+            .mode-toggle label {
+                width: 70px;
+                height: 34px;
+            }
+            .mode-toggle label::before {
+                width: 28px;
+                height: 28px;
+                top: 3px;
+                left: 3px;
+            }
+            .mode-toggle input:checked + label::before {
+                transform: translateX(36px);
+            }
+        }
+        @media (max-width: 480px) {
+            .mode-toggle {
+                top: 12px;
+                right: 12px;
+            }
+            .mode-toggle label {
+                width: 60px;
+                height: 30px;
+            }
+            .mode-toggle label::before {
+                width: 24px;
+                height: 24px;
+                top: 3px;
+                left: 3px;
+            }
+            .mode-toggle input:checked + label::before {
+                transform: translateX(30px);
+            }
+        }
+        @media (max-width: 1024px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                gap: 32px;
+            }
+            .quiz-area, .dashboard {
+                width: 100%;
+                padding: 24px;
+            }
+            h1 { font-size: 24px; margin-bottom: 12px; }
+            #question { font-size: 18px; padding: 16px; margin-bottom: 20px; }
+            .options-container { gap: 12px; margin-bottom: 20px; }
+            .option { font-size: 15px; padding: 16px; }
+            .explanation { margin-top: 16px; padding: 12px; font-size: 14px; }
+            #next-btn, #restart-btn { padding: 12px 32px; font-size: 16px; }
+            #shuffle-btn { padding: 8px 16px; font-size: 12px; margin-bottom: 16px; }
+            .final-score { font-size: 40px; margin: 24px 0; }
+            .level-badge { font-size: 20px; padding: 12px; margin: 16px 0; }
+            #summary { margin-top: 24px; }
+            #summary th, #summary td { padding: 10px; font-size: 13px; }
+            .stat-card { padding: 16px; margin-bottom: 16px; }
+            .stat-label { font-size: 12px; margin-bottom: 4px; }
+            .stat-value { font-size: 20px; }
+            .sop-ref { margin-top: 16px; padding: 12px; }
+        }
+        @media (max-width: 768px) {
+            body { padding: 16px; }
+            .main-container { gap: 24px; max-width: 250px; }
+            h1 { font-size: 22px; }
+            h2 { font-size: 18px; margin-bottom: 16px; }
+            #progress { font-size: 14px; margin-bottom: 16px; }
+            #progress-bar-container { margin-bottom: 20px; }
+            #question { font-size: 16px; padding: 16px; margin-bottom: 20px; }
+            .options-container { gap: 10px; margin-bottom: 20px; }
+            .option { padding: 14px; font-size: 14px; }
+            .explanation { font-size: 13px; padding: 12px; margin-top: 16px; }
+            #next-btn, #restart-btn { padding: 12px 28px; font-size: 15px; }
+            #shuffle-btn { padding: 8px 16px; font-size: 12px; }
+            .final-score { font-size: 36px; }
+            .level-badge { font-size: 18px; padding: 10px; }
+            #summary th, #summary td { padding: 8px; font-size: 12px; }
+            .stat-card { padding: 14px; }
+            .stat-value { font-size: 18px; }
+        }
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            h1 { font-size: 20px; margin-bottom: 8px; }
+            h2 { font-size: 16px; margin-bottom: 12px; }
+            #progress { font-size: 13px; margin-bottom: 12px; }
+            #progress-bar-container { margin-bottom: 16px; height: 6px; }
+            #question { font-size: 15px; padding: 12px; margin-bottom: 16px; }
+            .options-container { gap: 8px; margin-bottom: 16px; }
+            .option { padding: 12px; font-size: 13px; }
+            .explanation { font-size: 12px; padding: 10px; margin-top: 12px; }
+            #next-btn, #restart-btn { padding: 10px 24px; font-size: 14px; }
+            #shuffle-btn { padding: 6px 12px; font-size: 11px; margin-bottom: 12px; }
+            .final-score { font-size: 32px; margin: 20px 0; }
+            .level-badge { font-size: 16px; padding: 8px; margin: 12px 0; }
+            #summary { margin-top: 20px; }
+            #summary table { font-size: 11px; }
+            #summary th, #summary td { padding: 6px; }
+            .stat-card { padding: 12px; margin-bottom: 12px; }
+            .stat-label { font-size: 11px; margin-bottom: 2px; }
+            .stat-value { font-size: 16px; }
+            .sop-ref { margin-top: 12px; padding: 10px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="mode-toggle">
+        <input type="checkbox" id="darkModeToggle">
+        <label for="darkModeToggle">
+        </label>
+        <div class="mode-indicator">
+            <span class="icon sun-indicator">☀️</span>
+            <span class="icon moon-indicator">🌙</span>
+        </div>
+    </div>
+    <canvas id="confetti-canvas"></canvas>
+    <div class="main-container">
+        <div class="quiz-area">
+            <h1>APD LT Promo Process Questions</h1>
+            <p class="sop-note">Referenced SOP: 3-6 Language Access Policy</p>
+            <button id="shuffle-btn">Shuffle & Restart</button>
+            <p id="progress"></p>
+            <div id="progress-bar-container">
+                <div id="progress-bar"></div>
+            </div>
+            <p id="timer">Time left: 30s</p>
+            <p id="question"></p>
+            <div class="options-container" id="options"></div>
+            <button id="hint-btn">Get Hint (Costs 1 streak point)</button>
+            <div id="hint"></div>
+            <div id="feedback"></div>
+            <div id="encouragement"></div>
+            <button id="next-btn" disabled>Submit</button>
+            <div id="final-result" style="display: none;">
+                <div class="final-score" id="final-score-text"></div>
+                <div class="level-badge" id="level"></div>
+            </div>
+            <div id="summary" style="display: none;">
+                <h2>Detailed Summary</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Your Answer</th>
+                            <th>Correct Answer</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-body"></tbody>
+                </table>
+            </div>
+            <button id="restart-btn" style="display: none;">Restart Quiz</button>
+            <button id="review-btn" style="display: none;">Review Wrong Answers</button>
+        </div>
+        <div class="dashboard">
+            <h2>Learning Dashboard</h2>
+            <div class="stat-card">
+                <span class="stat-label">Current Score</span>
+                <span class="stat-value" id="current-score">0 / 0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Accuracy</span>
+                <span class="stat-value" id="accuracy">0%</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Streak</span>
+                <span class="stat-value" id="streak">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">High Score</span>
+                <span class="stat-value" id="high-score">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Avg Score</span>
+                <span class="stat-value" id="avg-score">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Attempts</span>
+                <span class="stat-value" id="attempts">0</span>
+            </div>
+            <div class="sop-ref">
+                Referenced SOP: 3-6 Language Access Policy
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "What is the purpose of SOP 3-6?",
+                options: [
+                    "To incorporate the Language Access Policy (LAP) into Department procedures for equitable services to LEP and D/HH persons.",
+                    "To establish protocols for multilingual communication in emergency situations only.",
+                    "To outline translation requirements for all Department documents.",
+                    "To manage interpreter services for court proceedings."
+                ],
+                correct: 0,
+                explanation: "3-6-1: Incorporates LAP into SOP to provide equitable services to LEP and D/HH in compliance with law.",
+                hint: "It involves incorporating a policy for equitable services."
+            },
+            {
+                question: "What does LEP stand for?",
+                options: [
+                    "Limited English Proficient",
+                    "Language Enforcement Protocol",
+                    "Limited Education Program",
+                    "Legal English Proficiency"
+                ],
+                correct: 0,
+                explanation: "3-6-3 I: Limited English Proficient - primary language not English, limited ability to read/write/speak/understand English.",
+                hint: "Related to proficiency in English."
+            },
+            {
+                question: "Who is the Department Language Access Coordinator (LAC)?",
+                options: [
+                    "A civilian employee reporting directly to the Deputy Chief of the Management Services and Support Bureau.",
+                    "A sworn officer assigned to the Community Engagement Division.",
+                    "The Director of the Administrative Support Bureau.",
+                    "A contracted linguist from an external agency."
+                ],
+                correct: 0,
+                explanation: "3-6-3 C: Civilian employee reporting to Deputy Chief MSSB, oversees LAP implementation.",
+                hint: "A civilian role reporting to a Deputy Chief."
+            },
+            {
+                question: "How many factors are in the U.S. Department of Justice (DOJ) Four-Factor Guidance for LEP programs?",
+                options: [
+                    "4",
+                    "3",
+                    "5",
+                    "6"
+                ],
+                correct: 0,
+                explanation: "3-6-4: Outlines 4 factors for reasonable steps to meaningful access.",
+                hint: "The name includes the number."
+            },
+            {
+                question: "What is a 'Vital Document' according to the SOP?",
+                options: [
+                    "A form that provides essential information for accessing Department services, containing critical details about rights or law enforcement activities.",
+                    "Any document that requires translation into multiple languages.",
+                    "Forms used exclusively for internal Department communication.",
+                    "Documents related to non-essential public outreach."
+                ],
+                correct: 0,
+                explanation: "3-6-3 N: Essential for services, rights, court access, law enforcement tracking (e.g., Miranda, consents).",
+                hint: "Essential for accessing services and rights."
+            },
+            {
+                question: "What are Safe Harbor Languages based on?",
+                options: [
+                    "U.S. Census Bureau data for languages spoken by 5% or 1,000 residents who speak English less than 'very well'.",
+                    "Annual Department surveys of community language needs.",
+                    "Federal guidelines listing common immigrant languages.",
+                    "State-mandated languages for public services."
+                ],
+                correct: 0,
+                explanation: "3-6-3 L: 5% or 1,000 residents (whichever less) per Census data.",
+                hint: "Based on Census data percentages."
+            },
+            {
+                question: "Which of the following is NOT a responsibility of the Department LAC?",
+                options: [
+                    "Directly handling all emergency calls.",
+                    "Overseeing implementation of language access policies.",
+                    "Coordinating training for Department personnel.",
+                    "Maintaining a list of qualified bilingual interpreters."
+                ],
+                correct: 0,
+                explanation: "3-6-5 A: LAC oversees policies, training, lists; emergency calls handled by ECC.",
+                hint: "Emergency calls are handled by another entity."
+            },
+            {
+                question: "What does the Department strive to provide in a timely, accurate, and effective manner?",
+                options: [
+                    "Language access assistance to LEP and D/HH persons.",
+                    "Translation services for all public documents.",
+                    "Bilingual staffing in all divisions.",
+                    "Cultural sensitivity training for all employees."
+                ],
+                correct: 0,
+                explanation: "3-6-2: Free language access assistance to all LEP/non-English proficient.",
+                hint: "Related to assistance for specific persons."
+            },
+            {
+                question: "As of May 2024, which language requires both Traditional and Simplified characters for written translations?",
+                options: [
+                    "Mandarin",
+                    "Cantonese",
+                    "Korean",
+                    "Japanese"
+                ],
+                correct: 0,
+                explanation: "Findings May 2024: Mandarin requires both Traditional and Simplified characters.",
+                hint: "A Chinese language variant."
+            },
+            {
+                question: "Why was Keres removed from the Safe Harbor Languages?",
+                options: [
+                    "It is a sacred, spoken language only, and the community does not allow written or visual presentations.",
+                    "Insufficient number of speakers according to recent Census data.",
+                    "It was deemed too similar to other Native languages.",
+                    "Lack of available interpreters for the language."
+                ],
+                correct: 0,
+                explanation: "Findings: Sacred spoken only; no written/visual allowed; provide interpreters but no translations.",
+                hint: "Due to cultural and community restrictions."
+            },
+            {
+                question: "What is the role of the Department Language Access Implementation Committee (LAIC)?",
+                options: [
+                    "To identify and provide meaningful access to Department programs by overseeing resources, training, and policies.",
+                    "To conduct annual audits of Department language services.",
+                    "To develop new translation technologies for the Department.",
+                    "To handle individual language access complaints."
+                ],
+                correct: 0,
+                explanation: "3-6-5 B: Identify needs/resources, oversee use/vendors/translations/training/reports/recruitment.",
+                hint: "Oversees resources and training for access."
+            },
+            {
+                question: "In exigent circumstances, what must Department personnel do regarding language access?",
+                options: [
+                    "Document the failure to provide access and provide it as soon as safe.",
+                    "Prioritize English-only communication for speed.",
+                    "Delay action until an interpreter is available.",
+                    "Use machine translation tools immediately."
+                ],
+                correct: 0,
+                explanation: "3-6-6 C: Safety priority; document failure due to exigent, provide as soon as safe.",
+                hint: "Prioritize safety but document and follow up."
+            },
+            {
+                question: "Which Executive Order is referenced in the SOP for advancing racial equity?",
+                options: [
+                    "EO 13985",
+                    "EO 14031",
+                    "EO 14091",
+                    "All of the above"
+                ],
+                correct: 3,
+                explanation: "3-6-1 A: All three EOs (13985, 14031, 14091) listed.",
+                hint: "Multiple orders are referenced."
+            },
+            {
+                question: "What is an I-Speak Card?",
+                options: [
+                    "An electronic or physical card to identify an LEP person's primary language.",
+                    "A certification for bilingual Department employees.",
+                    "A form for requesting translation services.",
+                    "A tool for assessing language proficiency."
+                ],
+                correct: 0,
+                explanation: "3-6-3 G: Allows LEP person to identify primary language.",
+                hint: "Used for language identification."
+            },
+            {
+                question: "How often shall the Department LAC and LAIC re-evaluate language access policies?",
+                options: [
+                    "Annually",
+                    "Biennially",
+                    "Every three years",
+                    "As directed by DOJ"
+                ],
+                correct: 0,
+                explanation: "3-6-6 E: Annually re-evaluate policies, needs, utilization.",
+                hint: "A yearly process."
+            },
+            {
+                question: "What is the definition of 'Bilingual' in the SOP?",
+                options: [
+                    "A person with the ability to communicate proficiently and accurately in two or more languages (English + one or more).",
+                    "A person fluent in speaking two languages but not necessarily reading or writing.",
+                    "A certified interpreter approved by the Department.",
+                    "A native speaker of a non-English language with basic English skills."
+                ],
+                correct: 0,
+                explanation: "3-6-3 A: Proficient and accurate in two or more languages for Department purposes.",
+                hint: "Involves proficiency in multiple languages."
+            },
+            {
+                question: "What is 'Interpretation'?",
+                options: [
+                    "Understanding/processing communication in one language and rendering to another, retaining meaning (oral/signed).",
+                    "Converting written documents between languages.",
+                    "Using AI tools for language conversion.",
+                    "Paraphrasing content in the same language."
+                ],
+                correct: 0,
+                explanation: "3-6-3 H: Oral and signed language conversion retaining meaning.",
+                hint: "Oral or signed communication conversion."
+            },
+            {
+                question: "What is 'Translation'?",
+                options: [
+                    "Converting written text to equivalent in another language, maintaining style, tone, meaning.",
+                    "Oral rendition of speech in another language.",
+                    "Creating summaries of documents in different languages.",
+                    "Adapting visual content for multilingual audiences."
+                ],
+                correct: 0,
+                explanation: "3-6-3 M: Written text conversion fully/accurately maintaining style/tone/meaning.",
+                hint: "For written text."
+            },
+            {
+                question: "What defines 'Exigent Circumstances'?",
+                options: [
+                    "Emergency requiring swift action to prevent imminent danger, escape, or evidence destruction.",
+                    "Routine interactions requiring immediate translation.",
+                    "Scheduled meetings with LEP individuals.",
+                    "Training exercises for language access."
+                ],
+                correct: 0,
+                explanation: "3-6-3 F: Swift action for imminent life danger, escape, evidence destruction.",
+                hint: "Involves emergencies and immediate action."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answeredTotal = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let selectedOption = -1;
+        let answered = false;
+        let results = [];
+        let isShuffled = false;
+        let highScore = parseInt(localStorage.getItem('quizHighScore') || '0');
+        let totalAttempts = parseInt(localStorage.getItem('quizTotalAttempts') || '0');
+        let totalScore = parseInt(localStorage.getItem('quizTotalScore') || '0');
+        let questionOrder = [...questions.keys()];
+        let timerInterval;
+        let timeLeft = 30;
+        let hintUsed = false;
+        let wrongQuestions = [];
+        let isReviewMode = false;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency, duration, type = 'sine') {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration / 1000);
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.currentTime + duration / 1000);
+        }
+
+        function throwConfetti(isMilestone = false) {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const count = isMilestone ? 300 : 150;
+            const confetti = [];
+            for (let i = 0; i < count; i++) {
+                confetti.push({
+                    x: Math.random() * canvas.width,
+                    y: -10,
+                    r: Math.random() * 6 + 2,
+                    d: Math.random() * 10 + 5,
+                    color: `hsl(${Math.random() * 360}, 100%, 60%)`,
+                    tilt: Math.random() * 10 - 5,
+                    tiltSpeed: Math.random() * 0.5 + 0.5
+                });
+            }
+            let animationId;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confetti.forEach((c, i) => {
+                    c.y += c.d;
+                    c.tilt += c.tiltSpeed;
+                    if (c.y > canvas.height) confetti.splice(i, 1);
+                    else {
+                        ctx.beginPath();
+                        ctx.lineWidth = c.r;
+                        ctx.strokeStyle = c.color;
+                        ctx.moveTo(c.x + c.tilt + c.r / 4, c.y);
+                        ctx.lineTo(c.x + c.tilt, c.y + c.tilt + c.r / 4);
+                        ctx.stroke();
+                    }
+                });
+                if (confetti.length > 0) animationId = requestAnimationFrame(animate);
+            }
+            animate();
+            setTimeout(() => cancelAnimationFrame(animationId), 4000);
+        }
+
+        // Elements
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const feedbackEl = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const progressEl = document.getElementById('progress');
+        const progressBar = document.getElementById('progress-bar');
+        const summaryEl = document.getElementById('summary');
+        const summaryBodyEl = document.getElementById('summary-body');
+        const finalResultEl = document.getElementById('final-result');
+        const finalScoreTextEl = document.getElementById('final-score-text');
+        const levelEl = document.getElementById('level');
+        const restartBtn = document.getElementById('restart-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const timerEl = document.getElementById('timer');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintEl = document.getElementById('hint');
+        const encouragementEl = document.getElementById('encouragement');
+        const reviewBtn = document.getElementById('review-btn');
+
+        // Dashboard elements
+        const currentScoreEl = document.getElementById('current-score');
+        const accuracyEl = document.getElementById('accuracy');
+        const streakEl = document.getElementById('streak');
+        const highScoreEl = document.getElementById('high-score');
+        const avgScoreEl = document.getElementById('avg-score');
+        const attemptsEl = document.getElementById('attempts');
+
+        const encouragementMessages = [
+            "Great job! You're on fire! 🔥",
+            "Keep it up! Learning is fun! 📚",
+            "Awesome! You're mastering this! 🏆",
+            "Nice one! Stay focused! 💪",
+            "Well done! Push for that streak! ⭐"
+        ];
+
+        // Dark Mode Toggle with Persistence
+        if (localStorage.getItem('darkMode') === 'enabled') {
+            document.body.classList.add('dark-mode');
+            darkModeToggle.checked = true;
+        }
+
+        darkModeToggle.addEventListener('change', () => {
+            if (darkModeToggle.checked) {
+                document.body.classList.add('dark-mode');
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                document.body.classList.remove('dark-mode');
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        });
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function shuffleQuestions() {
+            questionOrder = questionOrder.sort(() => Math.random() - 0.5);
+            isShuffled = true;
+            restartQuiz();
+        }
+
+        function getCurrentQ() {
+            return questions[questionOrder[currentQuestion]];
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / (isReviewMode ? wrongQuestions.length : questions.length)) * 100;
+            progressBar.style.width = `${progress}%`;
+            progressEl.textContent = `Question ${currentQuestion + 1} of ${isReviewMode ? wrongQuestions.length : questions.length}`;
+        }
+
+        function startTimer() {
+            timeLeft = 30;
+            timerEl.textContent = `Time left: ${timeLeft}s`;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = `Time left: ${timeLeft}s`;
+                if (timeLeft <= 10) {
+                    timerEl.style.color = 'var(--error-color)';
+                } else {
+                    timerEl.style.color = 'var(--warning-color)';
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function handleTimeout() {
+            if (!answered) {
+                answered = true;
+                selectedOption = -1;
+                showFeedback(false);
+            }
+        }
+
+        function loadQuestion() {
+            selectedOption = -1;
+            answered = false;
+            hintUsed = false;
+            feedbackEl.innerHTML = '';
+            encouragementEl.innerHTML = '';
+            hintEl.style.display = 'none';
+            hintBtn.disabled = false;
+            const q = getCurrentQ();
+            questionEl.textContent = q.question;
+
+            const originalCorrectText = q.options[q.correct];
+            const shuffledOptions = shuffleArray([...q.options]);
+            const shuffledCorrectIndex = shuffledOptions.findIndex(opt => opt === originalCorrectText);
+
+            optionsEl.innerHTML = '';
+            shuffledOptions.forEach((opt, index) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.dataset.label = String.fromCharCode(65 + index) + '.';
+                div.textContent = opt;
+                div.onclick = () => selectOption(index);
+                optionsEl.appendChild(div);
+            });
+
+            q.currentCorrect = shuffledCorrectIndex;
+
+            nextBtn.textContent = 'Submit';
+            nextBtn.disabled = true;
+            updateProgress();
+            updateDashboard();
+            startTimer();
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            selectedOption = index;
+            const options = optionsEl.querySelectorAll('.option');
+            options.forEach((opt, i) => opt.classList.toggle('selected', i === index));
+            nextBtn.disabled = false;
+            playSound(600, 100);
+        }
+
+        function showFeedback(isCorrectOverride = null) {
+            if (selectedOption === -1 && isCorrectOverride === null) return;
+            answered = true;
+            clearInterval(timerInterval);
+            timerEl.textContent = 'Time\'s up!';
+            const q = getCurrentQ();
+            const isCorrect = isCorrectOverride !== null ? isCorrectOverride : selectedOption === q.currentCorrect;
+            const options = optionsEl.querySelectorAll('.option');
+            options.forEach((opt, i) => {
+                opt.onclick = null;
+                if (i === q.currentCorrect) {
+                    opt.classList.add('correct');
+                }
+                if (i === selectedOption && !isCorrect) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            const explDiv = document.createElement('div');
+            explDiv.className = 'explanation';
+            explDiv.innerHTML = `<strong>Explanation:</strong> ${q.explanation}`;
+            feedbackEl.appendChild(explDiv);
+
+            if (isCorrect) {
+                score++;
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                playSound(800, 300, 'triangle');
+                if (streak % 3 === 0 || streak === 5 || streak === 10) {
+                    throwConfetti(true);
+                } else {
+                    throwConfetti();
+                }
+                encouragementEl.textContent = encouragementMessages[Math.floor(Math.random() * encouragementMessages.length)];
+            } else {
+                streak = Math.max(0, streak - 1);
+                playSound(400, 300, 'sawtooth');
+                if (!isReviewMode) wrongQuestions.push(questionOrder[currentQuestion]);
+            }
+
+            answeredTotal++;
+            results.push({
+                qIndex: questionOrder[currentQuestion],
+                yourAnswer: selectedOption !== -1 ? options[selectedOption].textContent : 'No answer (timeout)',
+                correctAnswer: options[q.currentCorrect].textContent,
+                status: isCorrect ? 'Correct' : 'Wrong'
+            });
+
+            nextBtn.textContent = 'Next';
+            updateDashboard();
+            hintBtn.disabled = true;
+        }
+
+        function showHint() {
+            if (hintUsed || answered) return;
+            hintUsed = true;
+            hintEl.textContent = getCurrentQ().hint;
+            hintEl.style.display = 'block';
+            streak = Math.max(0, streak - 1);
+            updateDashboard();
+            playSound(500, 200, 'square');
+        }
+
+        function handleNext() {
+            if (!answered) {
+                if (selectedOption === -1) {
+                    alert('Please select an option or wait for timeout!');
+                    return;
+                }
+                showFeedback();
+                return;
+            }
+            currentQuestion++;
+            if (currentQuestion < (isReviewMode ? wrongQuestions.length : questions.length)) {
+                loadQuestion();
+            } else {
+                completeQuiz();
+            }
+        }
+
+        function getLevel(scorePct) {
+            if (scorePct === 100) return '🎖️ Expert Mastered!';
+            if (scorePct >= 90) return '🏆 Advanced Pro!';
+            if (scorePct >= 80) return '⭐ Advanced!';
+            if (scorePct >= 70) return '👍 Intermediate!';
+            if (scorePct >= 60) return '📚 Good Progress!';
+            return '🔥 Keep Practicing!';
+        }
+
+        function completeQuiz() {
+            clearInterval(timerInterval);
+            timerEl.style.display = 'none';
+            hintBtn.style.display = 'none';
+            const totalQuestions = isReviewMode ? wrongQuestions.length : questions.length;
+            const scorePct = Math.round((score / totalQuestions) * 100);
+            finalScoreTextEl.textContent = `${score} / ${totalQuestions}`;
+            levelEl.textContent = getLevel(scorePct);
+            finalResultEl.style.display = 'block';
+            summaryEl.style.display = 'block';
+            nextBtn.style.display = 'none';
+            restartBtn.style.display = 'block';
+            shuffleBtn.style.display = 'block';
+            reviewBtn.style.display = isReviewMode || wrongQuestions.length === 0 ? 'none' : 'block';
+
+            summaryBodyEl.innerHTML = '';
+            results.forEach((result, idx) => {
+                const q = questions[result.qIndex];
+                const tr = document.createElement('tr');
+                tr.classList.add(result.status.toLowerCase());
+                tr.innerHTML = `
+                    <td>${idx + 1}</td>
+                    <td>${result.yourAnswer}</td>
+                    <td>${result.correctAnswer}</td>
+                    <td>${result.status}</td>
+                `;
+                summaryBodyEl.appendChild(tr);
+            });
+
+            if (!isReviewMode) {
+                totalAttempts++;
+                totalScore += score;
+                if (score > highScore) highScore = score;
+                localStorage.setItem('quizHighScore', highScore);
+                localStorage.setItem('quizTotalAttempts', totalAttempts);
+                localStorage.setItem('quizTotalScore', totalScore);
+            }
+
+            const avg = totalAttempts > 0 ? Math.round((totalScore / totalAttempts)) : 0;
+            updateDashboard();
+
+            if (scorePct >= 90) throwConfetti(true);
+            playSound(1000, 500, 'sine');
+        }
+
+        function updateDashboard() {
+            currentScoreEl.textContent = `${score} / ${answeredTotal}`;
+            const acc = answeredTotal > 0 ? Math.round((score / answeredTotal) * 100) : 0;
+            accuracyEl.textContent = `${acc}%`;
+            streakEl.textContent = streak;
+            highScoreEl.textContent = highScore;
+            const avg = totalAttempts > 0 ? Math.round((totalScore / totalAttempts)) : 0;
+            avgScoreEl.textContent = `${avg}`;
+            attemptsEl.textContent = totalAttempts;
+        }
+
+        function restartQuiz(fullRestart = true) {
+            if (fullRestart) {
+                currentQuestion = 0;
+                score = 0;
+                answeredTotal = 0;
+                streak = 0;
+                maxStreak = 0;
+                results = [];
+                wrongQuestions = [];
+                summaryEl.style.display = 'none';
+                finalResultEl.style.display = 'none';
+                shuffleBtn.style.display = 'block';
+                reviewBtn.style.display = 'none';
+                isShuffled = false;
+                isReviewMode = false;
+                timerEl.style.display = 'block';
+                hintBtn.style.display = 'block';
+            }
+            loadQuestion();
+            nextBtn.style.display = 'block';
+            nextBtn.disabled = true;
+            restartBtn.style.display = 'none';
+            feedbackEl.innerHTML = '';
+            updateDashboard();
+        }
+
+        function shuffleAndRestart() {
+            if (confirm('Shuffle questions and restart quiz?')) {
+                shuffleQuestions();
+            }
+        }
+
+        function startReviewMode() {
+            if (wrongQuestions.length === 0) return;
+            isReviewMode = true;
+            questionOrder = [...wrongQuestions];
+            currentQuestion = 0;
+            score = 0;
+            answeredTotal = 0;
+            streak = 0;
+            maxStreak = 0;
+            results = [];
+            summaryEl.style.display = 'none';
+            finalResultEl.style.display = 'none';
+            restartBtn.style.display = 'none';
+            reviewBtn.style.display = 'none';
+            nextBtn.style.display = 'block';
+            loadQuestion();
+        }
+
+        // Event listeners
+        nextBtn.onclick = handleNext;
+        restartBtn.onclick = () => restartQuiz(true);
+        shuffleBtn.onclick = shuffleAndRestart;
+        hintBtn.onclick = showHint;
+        reviewBtn.onclick = startReviewMode;
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= 'A' && e.key <= 'D' && !answered && nextBtn.disabled) {
+                const index = e.key.charCodeAt(0) - 65;
+                if (index < optionsEl.children.length) {
+                    optionsEl.children[index].click();
+                }
+            }
+            if (e.key === ' ' && !nextBtn.disabled) {
+                e.preventDefault();
+                nextBtn.click();
+            }
+            if (e.key === 'h' && !hintBtn.disabled) {
+                showHint();
+            }
+        });
+
+        // Init
+        updateDashboard();
+        loadQuestion();
+    </script>
+</body>
+</html>
